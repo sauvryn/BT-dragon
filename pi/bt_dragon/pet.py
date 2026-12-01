@@ -320,7 +320,7 @@ class Pet:
 
     # ---------------------------------------------------------------- scrolls
     def earn_scroll(self):
-        """One for each library (treasure trove) visited, once per library per day. Yours to give
+        """One for each library (treasure trove) or museum (hall of wonder) visited, once per place per day. Yours to give
         him, with no limit to how many can be kept."""
         self.scrolls += 1
 
@@ -499,6 +499,14 @@ class Pet:
         if not self._gain(0, xp, joy):
             n = name.upper()
             self.say([f"NEW TROVE! {n}!" if first else f"TREASURE TROVE! {n}!", f"{n}!"], self.face_for(joy), 30)
+
+    def museum(self, name, first):
+        """A museum: "NEW MUSEUM! SCIENCE MUSEUM!" the first time, "HALL OF WONDER! ..." later."""
+        joy = tuning.get("museum_joy") if first else tuning.get("museum_again_joy")
+        xp = tuning.get("museum_xp") if first else 0
+        if not self._gain(0, xp, joy):
+            n = name.upper()
+            self.say([f"NEW MUSEUM! {n}!" if first else f"HALL OF WONDER! {n}!", f"{n}!"], self.face_for(joy), 30)
 
     def green_found(self, name):
         if not self._gain(0, tuning.get("green_xp"), tuning.get("green_joy")):

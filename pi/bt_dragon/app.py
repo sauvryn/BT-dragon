@@ -25,6 +25,7 @@ from . import sky as skymod
 from .landmarks import Landmarks
 from .greens import Greens, visit_words
 from .libraries import Libraries
+from .museums import Museums
 from .garden import Garden
 from .pond import Pond
 from . import pond as pondmod
@@ -129,6 +130,7 @@ class Dragon:
         self.landmarks = Landmarks(self.store) if sky_cfg["landmarks"] else None
         self.greens = Greens(self.store) if sky_cfg.get("greens", True) else None
         self.libraries = Libraries(self.store) if sky_cfg.get("libraries", True) else None
+        self.museums = Museums(self.store) if sky_cfg.get("museums", True) else None
         self.baro_link = actmod.PressureLink(self.on_pressure)
         self.sun = skymod.Sunshine(self.store)
         self.light_link = actmod.LightLink(self.on_light)
@@ -1252,6 +1254,8 @@ class Dragon:
             self.greens.save()
         if self.libraries:
             self.libraries.save()
+        if self.museums:
+            self.museums.save()
         if self.baro:
             self.baro.save()
         self.store.put("ble_today", self.ble.export_state())
@@ -1374,7 +1378,9 @@ class Dragon:
                 "greens": [{"name": g["name"], "kind": g["kind"], "seen": g["seen"], "rings": g["rings"]}
                            for g in (self.store.greens_list() if self.greens else [])],
                 "troves": [{"name": b["name"], "lat": b["lat"], "lon": b["lon"], "seen": b["seen"]}
-                           for b in (self.store.libraries_list() if self.libraries else [])]}
+                           for b in (self.store.libraries_list() if self.libraries else [])],
+                "museums": [{"name": b["name"], "lat": b["lat"], "lon": b["lon"], "seen": b["seen"]}
+                            for b in (self.store.museums_list() if self.museums else [])]}
 
     def explore_open(self):
         """The map (lands, famous places, green spaces) and the stars: from level 5, when he's a
@@ -1382,56 +1388,83 @@ class Dragon:
         A baby eats, makes friends, and grows."""
         return self.pet.level() >= petmod.EXPLORE_LEVEL or bool(self.store.get("explore_unlocked"))
 
+    def _spot_kinds(self):
+        """Libraries and museums (from OpenStreetMap, the same rules), each with how it's announced."""
+        return [(sp, say) for sp, say in ((self.libraries, self._trove), (self.museums, self._museum)) if sp]
+
     def _look_around(self, fix):
         """Famous places: ask Wikipedia about each new realm, then point out what's near. And
-        libraries (treasure troves, from OpenStreetMap): a library that's also a famous place is
-        announced once, in the library's words (see libraries.py)."""
+        libraries (treasure troves) and museums (halls of wonder), from OpenStreetMap: one that's
+        also a famous place is announced once, in its own words (see libraries.py)."""
         if fix.get("acc", 99) > 100 or not self.explore_open():
             return
         online = self.home_ssid or self.simulate
-        if self.libraries:
-            realm = self.libraries.wanted(fix)
+        kinds = self._spot_kinds()
+        for sp, _ in kinds:
+            realm = sp.wanted(fix)
             if realm and online:
-                asyncio.ensure_future(self.libraries.fetch(realm))
+                asyncio.ensure_future(sp.fetch(realm))
         if self.landmarks:
             realm = self.landmarks.wanted(fix)
             if realm and online:
                 asyncio.ensure_future(self.landmarks.fetch(realm))
             for lm, first in self.landmarks.near(fix):
-                lib = self.libraries.matching(lm) if self.libraries else None
-                if lib is not None:
-                    if not self.libraries.visited_today(lib):
-                        lib, lib_first = self.libraries.visit(lib)
-                        self._trove(lib, lib_first, lm, first)
-                    else:                        # (counted as a library earlier today: the landmark quietly)
+                hit = next(((sp, say, b) for sp, say in kinds for b in [sp.matching(lm)] if b is not None), None)
+                if hit is not None:
+                    sp, say, b = hit
+                    if not sp.visited_today(b):
+                        b, b_first = sp.visit(b)
+                        say(b, b_first, lm, first)
+                    else:                        # (counted as a library or museum earlier today: the landmark quietly)
                         self._landmark_ration(lm)
                         if first:
                             self._conquered(f"{self.pet.name} saw {lm['title']} for the first time!",
                                             conquest.points("landmark"), "landmark")
                     continue
                 self._landmark(lm, first)
-        if self.libraries:
-            langs = tuning.get("landmark_langs")
-            for lib in self.libraries.near(fix):
-                if self.landmarks and self.libraries.famous(lib, langs):
+        langs = tuning.get("landmark_langs")
+        for sp, say in kinds:
+            for b in sp.near(fix):
+                if self.landmarks and sp.famous(b, langs):
                     continue                     # a famous one: announced with the landmarks, from farther away
-                lib, first = self.libraries.visit(lib)
-                self._trove(lib, first)
+                b, first = sp.visit(b)
+                say(b, first)
+
+    def _spot_landmark(self, lm, lm_first):
+        """A library or museum that's also a famous place: the landmark's share, quietly."""
+        self.dot.saw_landmark(lm)
+        self._landmark_ration(lm)
+        if lm_first:
+            self._conquered(f"{self.pet.name} saw {lm['title']} for the first time!", conquest.points("landmark"),
+                            "landmark")
+
+    def _scroll_from(self, name):
+        self.pet.earn_scroll()               # (once per library or museum per day: Spots.visit)
+        self.event("scroll", f"A scroll from {name} ({self.pet.scrolls} scroll{'s' if self.pet.scrolls != 1 else ''} "
+                             f"to give {self.pet.name})")
+
+    def _museum(self, mu, first, lm=None, lm_first=False):
+        """A museum: "NEW MUSEUM! ..." the first time, "HALL OF WONDER! ..." on later days. The same
+        rules as a library (see _trove)."""
+        self.pet.museum(mu["name"], first)
+        self.dot.adventure("museum", name=mu["name"], first=first)
+        self._scroll_from(mu["name"])
+        if lm is not None:
+            self._spot_landmark(lm, lm_first)
+        if first:
+            self._conquered(f"{self.pet.name} found a new hall of wonder: {mu['name']}!", conquest.points("museum"),
+                            "museum")
+        else:
+            self.event("museum", f"{self.pet.name} visited a hall of wonder: {mu['name']}")
 
     def _trove(self, lib, first, lm=None, lm_first=False):
         """A library: "NEW TROVE! ..." the first time, "TREASURE TROVE! ..." on later days. `lm`: the
         famous place it also is (its Conquest points too, and "where is that landmark?" means it)."""
         self.pet.trove(lib["name"], first)
         self.dot.adventure("trove", name=lib["name"], first=first)
-        self.pet.earn_scroll()               # (once per library per day: libraries.visit)
-        self.event("scroll", f"A scroll from {lib['name']} ({self.pet.scrolls} scroll{'s' if self.pet.scrolls != 1 else ''} "
-                             f"to give {self.pet.name})")
+        self._scroll_from(lib["name"])
         if lm is not None:
-            self.dot.saw_landmark(lm)
-            self._landmark_ration(lm)
-            if lm_first:
-                self._conquered(f"{self.pet.name} saw {lm['title']} for the first time!", conquest.points("landmark"),
-                                "landmark")
+            self._spot_landmark(lm, lm_first)
         if first:
             self._conquered(f"{self.pet.name} found a new treasure trove: {lib['name']}!", conquest.points("trove"),
                             "trove")
@@ -1643,7 +1676,7 @@ class Dragon:
         locks = {}
         if not self.explore_open():
             why = f"Opens at level {petmod.EXPLORE_LEVEL}, when {self.pet.name} becomes a child."
-            locks.update(lands=why, places=why, nature=why, troves=why, stars=why)
+            locks.update(lands=why, places=why, nature=why, troves=why, museums=why, stars=why)
         if not self.garden.unlocked(self.pet.level()):
             locks["garden"] = f"The Butterfly Garden opens at level {gardenmod.UNLOCK_LEVEL}."
         if not self.pond.unlocked(self.pet.level()):
@@ -2095,6 +2128,11 @@ class Dragon:
                 return ["END"]
             return [f"{b['id']}|{b['name'].replace('|', '/')}|{int(b['first_seen'] or 0)}|{b['visits'] or 0}"
                     for b in self.store.libraries_list()] + ["END"]
+        if cmd == "MUSEUMS":  # museums: id|name|first_seen (0 = not yet)|visits
+            if not self.museums:
+                return ["END"]
+            return [f"{b['id']}|{b['name'].replace('|', '/')}|{int(b['first_seen'] or 0)}|{b['visits'] or 0}"
+                    for b in self.store.museums_list()] + ["END"]
         if cmd == "LAIR":  # place=, country=, found=, announce=, complete=, now=, then END
             lr = self.lair
             found, reading = lr.summary()
@@ -2184,8 +2222,11 @@ class Dragon:
             self.store.forget_landmarks_seen()
             self.store.forget_greens_seen()
             self.store.forget_libraries_seen()
+            self.store.forget_spots_seen("museums")
             if self.libraries:
                 self.libraries.today = set()
+            if self.museums:
+                self.museums.today = set()
             self.offline_map.forget()               # (the offline map shows where he's been, too)
             self.event("land", "Forgot the map of claimed lands (and the Conquest points they earned)")
             self.conquest_score(fresh=True)

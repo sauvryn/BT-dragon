@@ -56,7 +56,7 @@ KNOBS = [
     ("ration_max", "food", "Rations: most that can be stored", 0, "rations",
      "0 = no limit: they can be stockpiled for lean times."),
     ("scroll_joy_pct", "joy", "Scrolls: joy from studying one", 50, "% of the most",
-     "A scroll is earned once per library (treasure trove) per day, and kept until you press Give Scroll in the "
+     "A scroll is earned once per library (treasure trove) or museum (hall of wonder) per day, and kept until you press Give Scroll in the "
      "den. Studying it fills this much of the joy bar: at 50, two scrolls fill an empty bar."),
     ("library_rations_short", "food", "Library: rations for finishing a Short book", 10, "rations",
      "A book under 450 pages (Bookworm's lengths). Each ration fills the PACK when you give it."),
@@ -145,6 +145,9 @@ KNOBS = [
     ("trove_joy", "joy", "A library (treasure trove) never visited before", 6, "joy",
      "Libraries, from OpenStreetMap."),
     ("trove_again_joy", "joy", "A library visited again", 3, "joy", "Once per library per day."),
+    ("museum_joy", "joy", "A museum (hall of wonder) never visited before", 6, "joy",
+     "Museums, from OpenStreetMap."),
+    ("museum_again_joy", "joy", "A museum visited again", 3, "joy", "Once per museum per day."),
     ("green_visit_joy", "joy", "A walk, run or ride in a green space", 6, "joy", "Once per green space per day."),
     ("moon_full_joy", "joy", "Full moon", 12, "joy", "Once, on the day of the full moon."),
     ("moon_phase_joy", "joy", "New moon or a quarter moon", 4, "joy", "Once, on the day of each."),
@@ -187,6 +190,7 @@ KNOBS = [
     ("landmark_xp", "xp", "A famous place never seen before", 10, "XP", ""),
     ("green_xp", "xp", "A green space never visited before", 8, "XP", ""),
     ("trove_xp", "xp", "A library (treasure trove) never visited before", 10, "XP", ""),
+    ("museum_xp", "xp", "A museum (hall of wonder) never visited before", 10, "XP", ""),
     ("green_visit_xp", "xp", "A walk, run or ride in a green space", 5, "XP", "Once per green space per day."),
     ("moon_xp", "xp", "A major moon phase", 5, "XP", ""),
     ("garden_xp", "xp", "Butterfly Garden: an adult emerges", 10, "XP", ""),
@@ -249,6 +253,7 @@ KNOBS = [
     ("conquest_realm", "points", "Conquest points: a new realm", 50, "points", "About 1 km across."),
     ("conquest_green", "points", "Conquest points: a green space discovered", 50, "points", ""),
     ("conquest_trove", "points", "Conquest points: a library (treasure trove) found", 75, "points", ""),
+    ("conquest_museum", "points", "Conquest points: a museum (hall of wonder) found", 75, "points", ""),
     ("conquest_landmark", "points", "Conquest points: a famous place seen for the first time", 100, "points", ""),
     ("conquest_star", "points", "Conquest points: a star (satellite) never seen before", 20, "points", ""),
     ("conquest_constellation", "points", "Conquest points: the first star of a new constellation", 80, "points",
@@ -262,6 +267,9 @@ KNOBS = [
      "How close you need to be for your dragon to say \"LOOK!\"."),
     ("trove_m", "detect", "Libraries: count a visit within", 60, "m",
      "How close to a library's point on the map counts as visiting it (a library that's also a famous place counts "
+     "from the landmark distance instead)."),
+    ("museum_m", "detect", "Museums: count a visit within", 60, "m",
+     "How close to a museum's point on the map counts as visiting it (a museum that's also a famous place counts "
      "from the landmark distance instead)."),
 ]
 

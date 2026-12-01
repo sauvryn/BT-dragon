@@ -42,9 +42,12 @@ PRIVATE = {"private", "no", "customers", "permit", "students", "members"}
 MATCH_M = 200              # a landmark with the same name this close is the same library
 
 
-def query(s, w, n, e):
+TAG = '["amenity"="library"]'
+
+
+def query(s, w, n, e, tag=TAG):
     box = f"({s:.6f},{w:.6f},{n:.6f},{e:.6f})"
-    return f'[out:json][timeout:60];nwr["amenity"="library"]["name"]{box};out center tags;'
+    return f'[out:json][timeout:60];nwr{tag}["name"]{box};out center tags;'
 
 
 def parse(data):
@@ -68,12 +71,16 @@ def parse(data):
     return out
 
 
-def realm_libraries(realm):
-    """Libraries in and just around one realm (blocking: run it in a thread)."""
+def realm_spots(realm, tag=TAG):
+    """Libraries (or museums: `tag`) in and just around one realm (blocking: run it in a thread)."""
     s, w, n, e = cell_bounds(realm, REALM_M)
     lat_m = MARGIN_M / METERS_PER_DEG_LAT
     lon_m = MARGIN_M / (METERS_PER_DEG_LAT * max(0.01, math.cos(math.radians((s + n) / 2))))
-    return parse(_post(query(s - lat_m, w - lon_m, n + lat_m, e + lon_m)))
+    return parse(_post(query(s - lat_m, w - lon_m, n + lat_m, e + lon_m, tag)))
+
+
+def realm_libraries(realm):
+    return realm_spots(realm, TAG)
 
 
 def distance_m(lat1, lon1, lat2, lon2):
@@ -82,35 +89,44 @@ def distance_m(lat1, lon1, lat2, lon2):
     return math.hypot(dx, dy)
 
 
-def _norm(name):
+WORDS = r"the|public|library|libraries|branch"
+HINT = "librar"
+
+
+def _norm(name, words=WORDS):
     n = re.sub(r"[^a-z0-9 ]+", " ", (name or "").lower())
-    n = re.sub(r"\b(the|public|library|libraries|branch)\b", " ", n)
+    n = re.sub(rf"\b({words})\b", " ", n)
     return re.sub(r"\s+", " ", n).strip()
 
 
-def same_place(lib, lm):
-    """Is this landmark (a Wikipedia place) this library?"""
+def same_place(lib, lm, words=WORDS, hint=HINT):
+    """Is this landmark (a Wikipedia place) this library (or museum: `words`, `hint`)?"""
     if lib.get("qid") and lib["qid"] == lm.get("qid"):
         return True
     if distance_m(lib["lat"], lib["lon"], lm["lat"], lm["lon"]) > MATCH_M:
         return False
-    a, b = _norm(lib["name"]), _norm(lm.get("title"))
-    return bool(a) and a == b and "librar" in (lm.get("title") or "").lower() + (lib["name"] or "").lower()
+    a, b = _norm(lib["name"], words), _norm(lm.get("title"), words)
+    return bool(a) and a == b and bool(re.search(hint, (lm.get("title") or "").lower() + " " + (lib["name"] or "").lower()))
 
 
-class Libraries:
-    def __init__(self, store, fetcher=realm_libraries):
+class Spots:
+    """Places of one kind found from OpenStreetMap and visited once a day each: libraries here,
+    museums in museums.py. `table`: the store's table ("libraries"); `reach_key`: the Developer
+    Tools knob for how close counts."""
+    table, tag, words, hint, reach_key, noun = "libraries", TAG, WORDS, HINT, "trove_m", "library"
+
+    def __init__(self, store, fetcher=None):
         self.store = store
-        self.fetcher = fetcher
+        self.fetcher = fetcher or (lambda realm: realm_spots(realm, self.tag))
         self._busy = False
         self._failed = {}
-        t = store.get("libraries_today", {}) or {}
+        t = store.get(f"{self.table}_today", {}) or {}
         self._day = time.strftime("%Y-%m-%d")
         self.today = set(t.get("ids", [])) if t.get("date") == self._day else set()
 
     def wanted(self, fix):
         realm = grid_cell(fix["lat"], fix["lon"], REALM_M)
-        fetched = self.store.libraries_fetched(realm)
+        fetched = self.store.spots_fetched(self.table, realm)
         if fetched and time.time() - fetched < REFRESH_S:
             return None
         if self._busy or time.time() - self._failed.get(realm, 0) < 600:
@@ -122,10 +138,10 @@ class Libraries:
         self._busy = True
         try:
             found = await asyncio.to_thread(self.fetcher, realm)
-            self.store.save_libraries(realm, found, time.time())
-            log.info("a new realm: %d libraries", len(found))      # (not which realm: the log is no map)
+            self.store.save_spots(self.table, realm, found, time.time())
+            log.info("a new realm: %d %s", len(found), self.table)      # (not which realm: the log is no map)
         except Exception as e:      # offline, slow hotspot, Overpass busy: try again later
-            log.info("library lookup failed: %s", e)
+            log.info("%s lookup failed: %s", self.noun, e)
             self._failed[realm] = time.time()
         finally:
             self._busy = False
@@ -136,40 +152,51 @@ class Libraries:
             self._day, self.today = day, set()
 
     def near(self, fix):
-        """Libraries in reach that haven't been visited today (nothing is marked: see visit)."""
+        """Ones in reach that haven't been visited today (nothing is marked: see visit)."""
         self._new_day()
-        reach = tuning.get("trove_m")
-        return [lib for lib in self.store.libraries_near(fix["lat"], fix["lon"], reach)
-                if lib["id"] not in self.today and distance_m(fix["lat"], fix["lon"], lib["lat"], lib["lon"]) <= reach]
+        reach = tuning.get(self.reach_key)
+        return [b for b in self.store.spots_near(self.table, fix["lat"], fix["lon"], reach)
+                if b["id"] not in self.today and distance_m(fix["lat"], fix["lon"], b["lat"], b["lon"]) <= reach]
 
-    def visited_today(self, lib):
+    def visited_today(self, b):
         self._new_day()
-        return lib["id"] in self.today
+        return b["id"] in self.today
 
-    def visit(self, lib):
-        """Count a visit (once a day). Returns (library, first_time_ever)."""
+    def visit(self, b):
+        """Count a visit (once a day). Returns (place, first_time_ever)."""
         self._new_day()
-        first = not lib["seen"]
-        if lib["id"] not in self.today:
-            self.today.add(lib["id"])
-            self.store.library_seen(lib["id"], time.time())
-        return lib, first
+        first = not b["seen"]
+        if b["id"] not in self.today:
+            self.today.add(b["id"])
+            self.store.spot_seen(self.table, b["id"], time.time())
+        return b, first
 
-    def famous(self, lib, min_langs):
-        """The famous place (landmark) this library is, if it's one."""
-        for lm in self.store.landmarks_near(lib["lat"], lib["lon"], MATCH_M, min_langs):
-            if same_place(lib, lm):
+    def same(self, b, lm):
+        return same_place(b, lm, self.words, self.hint)
+
+    def famous(self, b, min_langs):
+        """The famous place (landmark) this is, if it's one."""
+        for lm in self.store.landmarks_near(b["lat"], b["lon"], MATCH_M, min_langs):
+            if self.same(b, lm):
                 return lm
         return None
 
     def matching(self, lm):
-        """The library this landmark is, if it is one."""
-        for lib in self.store.libraries_near(lm["lat"], lm["lon"], MATCH_M):
-            if same_place(lib, lm):
-                return lib
+        """The one of these this landmark is, if it is one."""
+        for b in self.store.spots_near(self.table, lm["lat"], lm["lon"], MATCH_M):
+            if self.same(b, lm):
+                return b
         if lm.get("qid"):
-            return self.store.library_by_qid(lm["qid"])
+            return self.store.spot_by_qid(self.table, lm["qid"])
         return None
 
+    def forget(self):
+        self.store.forget_spots_seen(self.table)
+        self.today = set()
+
     def save(self):
-        self.store.put("libraries_today", {"date": self._day, "ids": sorted(self.today)})
+        self.store.put(f"{self.table}_today", {"date": self._day, "ids": sorted(self.today)})
+
+
+class Libraries(Spots):
+    pass

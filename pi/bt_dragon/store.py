@@ -60,6 +60,11 @@ CREATE TABLE IF NOT EXISTS libraries (
     first_seen REAL, last_seen REAL, visits INT DEFAULT 0);
 CREATE INDEX IF NOT EXISTS libraries_lat ON libraries(lat);
 CREATE TABLE IF NOT EXISTS libraries_asked (realm TEXT PRIMARY KEY, ts REAL);
+CREATE TABLE IF NOT EXISTS museums (
+    id TEXT PRIMARY KEY, name TEXT, lat REAL, lon REAL, qid TEXT, realm TEXT,
+    first_seen REAL, last_seen REAL, visits INT DEFAULT 0);
+CREATE INDEX IF NOT EXISTS museums_lat ON museums(lat);
+CREATE TABLE IF NOT EXISTS museums_asked (realm TEXT PRIMARY KEY, ts REAL);
 CREATE TABLE IF NOT EXISTS exercise (start REAL PRIMARY KEY, end REAL, kind TEXT, meters REAL);
 CREATE TABLE IF NOT EXISTS finds (
     coll TEXT, key TEXT, label TEXT, kind TEXT, first_seen REAL, last_seen REAL, count INT DEFAULT 1,
@@ -465,48 +470,78 @@ class Store:
     def forget_greens_seen(self):
         self.db.execute("UPDATE greens SET first_seen=NULL, last_seen=NULL, visits=0, walks=0, runs=0, rides=0")
 
-    # ---------------------------------------------------------------- libraries (treasure troves)
-    def libraries_fetched(self, realm):
-        r = self.db.execute("SELECT ts FROM libraries_asked WHERE realm=?", (realm,)).fetchone()
+    # ------------------------------------------- libraries (treasure troves) and museums (halls of wonder)
+    # The same columns in two tables: `t` is "libraries" or "museums" (never anything from outside).
+    def spots_fetched(self, t, realm):
+        r = self.db.execute(f"SELECT ts FROM {t}_asked WHERE realm=?", (realm,)).fetchone()
         return r[0] if r else None
 
-    def save_libraries(self, realm, libs, now):
-        for b in libs:
+    def save_spots(self, t, realm, spots, now):
+        for b in spots:
             self.db.execute(
-                "INSERT INTO libraries (id, name, lat, lon, qid, realm) VALUES (?, ?, ?, ?, ?, ?) "
+                f"INSERT INTO {t} (id, name, lat, lon, qid, realm) VALUES (?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT(id) DO UPDATE SET name=excluded.name, lat=excluded.lat, lon=excluded.lon, qid=excluded.qid",
                 (b["id"], b["name"], b["lat"], b["lon"], b.get("qid") or "", realm))
-        self.db.execute("INSERT OR REPLACE INTO libraries_asked VALUES (?, ?)", (realm, now))
+        self.db.execute(f"INSERT OR REPLACE INTO {t}_asked VALUES (?, ?)", (realm, now))
 
-    def libraries_near(self, lat, lon, reach_m):
+    def spots_near(self, t, lat, lon, reach_m):
         import math
         dlat = reach_m / 111320.0
         dlon = reach_m / (111320.0 * max(0.01, math.cos(math.radians(lat))))
         return [dict(r, seen=r["first_seen"] is not None) for r in self.db.execute(
-            "SELECT * FROM libraries WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?",
+            f"SELECT * FROM {t} WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?",
             (lat - dlat, lat + dlat, lon - dlon, lon + dlon))]
 
-    def library_by_qid(self, qid):
-        r = self.db.execute("SELECT * FROM libraries WHERE qid=? LIMIT 1", (qid,)).fetchone()
+    def spot_by_qid(self, t, qid):
+        r = self.db.execute(f"SELECT * FROM {t} WHERE qid=? LIMIT 1", (qid,)).fetchone()
         return dict(r, seen=r["first_seen"] is not None) if r else None
 
+    def spot_seen(self, t, sid, now):
+        self.db.execute(f"UPDATE {t} SET first_seen=COALESCE(first_seen, ?), last_seen=?, "
+                        "visits=visits+1 WHERE id=?", (now, now, sid))
+
+    def spots_list(self, t):
+        return [dict(r, seen=r["first_seen"] is not None) for r in self.db.execute(
+            f"SELECT * FROM {t} ORDER BY first_seen IS NULL, first_seen, name")]
+
+    def forget_spots_seen(self, t):
+        self.db.execute(f"UPDATE {t} SET first_seen=NULL, last_seen=NULL, visits=0")
+
+    # (the libraries' own names, as before)
+    def libraries_fetched(self, realm):
+        return self.spots_fetched("libraries", realm)
+
+    def save_libraries(self, realm, libs, now):
+        self.save_spots("libraries", realm, libs, now)
+
+    def libraries_near(self, lat, lon, reach_m):
+        return self.spots_near("libraries", lat, lon, reach_m)
+
+    def library_by_qid(self, qid):
+        return self.spot_by_qid("libraries", qid)
+
     def library_seen(self, lid, now):
-        self.db.execute("UPDATE libraries SET first_seen=COALESCE(first_seen, ?), last_seen=?, "
-                        "visits=visits+1 WHERE id=?", (now, now, lid))
+        self.spot_seen("libraries", lid, now)
 
     def libraries_list(self):
-        return [dict(r, seen=r["first_seen"] is not None) for r in self.db.execute(
-            "SELECT * FROM libraries ORDER BY first_seen IS NULL, first_seen, name")]
+        return self.spots_list("libraries")
 
     def forget_libraries_seen(self):
-        self.db.execute("UPDATE libraries SET first_seen=NULL, last_seen=NULL, visits=0")
+        self.forget_spots_seen("libraries")
+
+    def save_museums(self, realm, spots, now):
+        self.save_spots("museums", realm, spots, now)
+
+    def museums_list(self):
+        return self.spots_list("museums")
 
     def places_seen_since(self, since):
-        """Landmarks, green spaces and libraries seen since `since` (new or known): Adventures today's
-        "places seen". A library that is also a landmark (same Wikidata ID) counts once."""
+        """Landmarks, green spaces, libraries and museums seen since `since` (new or known): Adventures
+        today's "places seen". A library or museum that is also a landmark (same Wikidata ID) counts once."""
         lm = {r[0] for r in self.db.execute("SELECT qid FROM landmarks WHERE last_seen >= ?", (since,))}
         greens = self.db.execute("SELECT COUNT(*) FROM greens WHERE last_seen >= ?", (since,)).fetchone()[0]
-        libs = sum(1 for r in self.db.execute("SELECT qid FROM libraries WHERE last_seen >= ?", (since,))
+        libs = sum(1 for t in ("libraries", "museums")
+                   for r in self.db.execute(f"SELECT qid FROM {t} WHERE last_seen >= ?", (since,))
                    if not (r[0] and r[0] in lm))
         return len(lm) + greens + libs
 

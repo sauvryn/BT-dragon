@@ -185,6 +185,16 @@ def build_recap(name, events, meals, treats, away_s):
     if troves:
         parts.append(f"We found treasure troves: {_list(troves[:3])}!" if len(troves) > 1
                      else f"We found a treasure trove: {troves[0]}!")
+    halls = []
+    for e in events:
+        if e["kind"] == "museum":
+            m = re.match(rf"{re.escape(name)} (?:found a new hall of wonder|visited a hall of wonder): (.*?)!?( \+\d+ Conquest points?\.)?$",
+                         e["text"])
+            if m and m.group(1) not in halls:
+                halls.append(m.group(1))
+    if halls:
+        parts.append(f"We explored halls of wonder: {_list(halls[:3])}!" if len(halls) > 1
+                     else f"We explored a hall of wonder: {halls[0]}!")
     outings = []
     for e in events:
         if e["kind"] == "green":
@@ -671,7 +681,7 @@ class DotLink:
     def on_event(self, kind, text, ts):
         """Hooked into the diary: things that happened, for the ring."""
         name = {"species": "ev_species", "level": "ev_level", "landmark": "ev_landmark",
-                "star": "ev_star", "green": "ev_landmark", "trove": "ev_landmark", "friend": "ev_friend", "treat": "ev_treat", "berries": "ev_nom",
+                "star": "ev_star", "green": "ev_landmark", "trove": "ev_landmark", "museum": "ev_landmark", "friend": "ev_friend", "treat": "ev_treat", "berries": "ev_nom",
                 "pack": "ev_nom", "ration": "ev_nom", "tracker": "ev_alert", "adventure": "ev_realm"}.get(kind)
         if kind == "weather":
             name = "ev_storm" if text.startswith("A storm") else "ev_weather"
@@ -709,6 +719,9 @@ class DotLink:
         elif kind == "trove":
             text = (f"New trove! {k['name']}! A library full of treasure!" if k.get("first")
                     else f"Treasure trove! {k['name']}!")
+        elif kind == "museum":
+            text = (f"New museum! {k['name']}! A hall full of wonders!" if k.get("first")
+                    else f"Hall of wonder! {k['name']}!")
         elif kind == "green_visit":
             text = k["text"]
         elif kind == "sunny":

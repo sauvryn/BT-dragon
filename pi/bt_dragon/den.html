@@ -170,6 +170,28 @@
   @keyframes flap { 0%,100% { transform: scaleX(1); } 50% { transform: scaleX(.72); } }
   .egg-g { animation: eggrock 3.2s ease-in-out infinite; transform-origin: 160px 156px; }
   @keyframes eggrock { 0%,80%,100% { transform: rotate(0); } 86% { transform: rotate(-4deg); } 93% { transform: rotate(4deg); } }
+  /* tabs: one part of the Den at a time */
+  .tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
+          margin: 12px -4px 4px; padding: 6px 4px; background: var(--stone); border-bottom: 1px solid var(--line); }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: 1 0 auto; padding: 8px 6px; border-radius: 8px; border: 1px solid transparent; background: none;
+                 color: var(--dim); font-weight: 700; font-size: 13.5px; white-space: nowrap; }
+  .tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--rune); background: var(--stone2); }
+  main section.offtab { display: none !important; }
+  /* "How this works": the explanations, folded away */
+  details.how { margin: 2px 0 6px; color: var(--dim); font-size: 13.5px; line-height: 1.45; }
+  details.how > summary { cursor: pointer; color: var(--rune); font-size: 13px; font-weight: 600; list-style: none; }
+  details.how > summary::-webkit-details-marker { display: none; }
+  details.how > summary::before { content: "ⓘ "; }
+  details.how[open] > summary { margin-bottom: 4px; }
+  details.how p { margin: 0 0 6px; }
+  /* the Collections tiles */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .tiles a { display: block; text-decoration: none; color: var(--ink); background: var(--stone); border: 1px solid var(--line);
+             border-radius: 8px; padding: 10px 12px; }
+  .tiles a:hover, .tiles a:focus-visible { border-color: var(--rune); }
+  .tiles b { display: block; font-size: 14.5px; }
+  .tiles span { display: block; color: var(--dim); font-size: 12.5px; margin-top: 3px; min-height: 1.2em; }
   /* features not yet tried on real hardware */
   .devnote { font-weight: 800; color: var(--ink); text-transform: none; letter-spacing: 0; }
 </style>
@@ -200,7 +222,15 @@
       recognize it, check your bag, coat and car. Dismiss it if it's one you know about.</p>
   </section>
 
-  <section>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Parts of the Den">
+    <button role="tab" data-tab="harald"><span class="pname" data-nolang>Harald</span></button>
+    <button role="tab" data-tab="out">Outings</button>
+    <button role="tab" data-tab="collections">Collections</button>
+    <button role="tab" data-tab="helpers">Helpers</button>
+    <button role="tab" data-tab="settings">Settings</button>
+  </nav>
+
+  <section id="meters">
     <h2><span class="pname" data-nolang>Harald</span></h2>
     <div class="stats">
       <div class="stat"><b id="sMeals">0</b><span>snacks today</span></div>
@@ -210,18 +240,22 @@
     <div class="sub" style="margin-top:10px">Joy <b id="joyNow" style="color: var(--ink)">0</b> / <span id="joyCap">100</span></div>
     <div class="meter"><div id="joy" style="width:50%; background: var(--rune)"></div></div>
     <div class="row" style="margin-top:4px; border-top:0">
-      <div class="grow sub">Scrolls <b id="scrolls" style="color: var(--ink)">0</b>
-        · yours to give: studying one fills half the joy bar. Earned for every library (treasure trove) visited, once a day each.</div>
+      <div class="grow sub">Scrolls <b id="scrolls" style="color: var(--ink)">0</b> · half a joy bar each</div>
       <button id="scrollBtn" onclick="giveScroll()" disabled>Give Scroll</button></div>
     <div class="sub" style="margin-top:8px">Belly <b id="bellyNow" style="color: var(--ink)">0</b> / <span id="bellyCap">100</span> food <span id="bellyHolds"></span></div>
     <div class="meter"><div id="hunger" style="width:50%"></div></div>
-    <div class="sub" style="margin-top:8px">Pack <b id="packNow" style="color: var(--ink)">0</b> / <span id="packCap">50</span>
-      · spare berries and treats for when <span class="pname" data-nolang>Harald</span> gets hungry</div>
+    <div class="sub" style="margin-top:8px">Pack <b id="packNow" style="color: var(--ink)">0</b> / <span id="packCap">50</span> food</div>
     <div class="meter"><div id="packBar" style="width:0; background: var(--dim)"></div></div>
     <div class="row" style="margin-top:4px; border-top:0">
-      <div class="grow sub">Rations <b id="rations" style="color: var(--ink)">0</b><span id="rationPart"></span>
-        · yours to give: each fills the pack completely. Earned for every new land claimed, every famous place visited (once a day each), and every book finished in the Library.</div>
+      <div class="grow sub">Rations <b id="rations" style="color: var(--ink)">0</b><span id="rationPart"></span> · a full pack each</div>
       <button id="rationBtn" onclick="giveRation()" disabled>Give Ration</button></div>
+    <details class="how"><summary>How this works</summary>
+      <p><b>Joy</b> comes from eating, adventures and company, and slowly fades. <b>Scrolls</b> are yours to give: studying one fills
+        half the joy bar. Earned for every library (treasure trove) or museum (hall of wonder) visited, once a day each.</p>
+      <p><b>The belly</b> holds what <span class="pname" data-nolang>Harald</span> eats; <b>the pack</b> keeps spare berries and treats
+        for when <span class="pname" data-nolang>Harald</span> gets hungry. <b>Rations</b> are yours to give: each fills the pack completely.
+        Earned for every new land claimed, every famous place visited (once a day each), and every book finished in the Library.</p>
+    </details>
     <p id="feeling" style="margin:10px 0 0; font-weight:600"></p>
     <p class="sub" id="stage" style="margin:4px 0 0"></p>
     <p class="sub" id="meta"></p>
@@ -230,6 +264,22 @@
   </section>
 
   <div id="arrange">
+  <section data-arrange="collections">
+    <h2>Collections</h2>
+    <div class="tiles">
+      <a href="/journal" target="_blank"><b>Gadget Journal</b><span id="tl-journal"></span></a>
+      <a href="/wifijournal" target="_blank"><b>Wi-Fi Journal</b><span id="tl-wifi">Kinds of network</span></a>
+      <a href="/garden" target="_blank" id="tl-garden-a"><b>Butterflies</b><span id="tl-garden"></span></a>
+      <a href="/pond" target="_blank"><b>Tadpole Pond</b><span id="tl-pond"></span></a>
+      <a href="/library" target="_blank"><b>Library</b><span id="tl-library"></span></a>
+      <a href="/map" target="_blank"><b>Map and lands</b><span id="tl-map"></span></a>
+      <a href="/stars" target="_blank"><b>Star Chart</b><span id="tl-stars"></span></a>
+      <a href="/achievements" target="_blank"><b>Achievements</b><span id="tl-ach"></span></a>
+      <a href="/sky" target="_blank" id="tl-sky-a" hidden><b>Sky Dragons</b><span id="tl-sky"></span></a>
+      <a href="/whispers" target="_blank" id="tl-wh-a" hidden><b>Radio Whispers</b><span id="tl-wh"></span></a>
+    </div>
+  </section>
+
   <section data-arrange="pals">
     <h2>Find my pals</h2>
     <div id="track" hidden>
@@ -246,18 +296,18 @@
   <section data-arrange="friends">
     <h2>Dragon friends</h2>
     <div class="row" style="border:0; padding-top:0"><div class="grow">Friend beacon
-      <div class="sub">A small Bluetooth beacon with <span class="pname" data-nolang>Harald</span>'s name, level, mood and
+      <details class="how"><summary>How this works</summary>A small Bluetooth beacon with <span class="pname" data-nolang>Harald</span>'s name, level, mood and
         an ID that changes every day, so other dragons can meet <span class="pname" data-nolang>Harald</span>. Off, other
         dragons can't find <span class="pname" data-nolang>Harald</span>, but <span class="pname" data-nolang>Harald</span>
-        still meets the ones that broadcast.</div></div>
+        still meets the ones that broadcast.</details></div>
       <label class="sub"><input type="checkbox" id="beaconOn" checked onchange="cmd('BEACON ' + (this.checked ? 'on' : 'off'), true)"> On</label></div>
     <div id="friends" data-nolang></div>
   </section>
 
   <section data-arrange="nearby">
     <h2>Gadgets nearby and Life list</h2>
-    <p class="sub">Only gadgets with a fixed address are listed. Phones and watches change their address every few
-      minutes to stay private, so <span class="pname" data-nolang>Harald</span> counts them but never lists them. Mark the ones that are yours.</p>
+    <details class="how"><summary>How this works</summary>Only gadgets with a fixed address are listed. Phones and watches change their address every few
+      minutes to stay private, so <span class="pname" data-nolang>Harald</span> counts them but never lists them. Mark the ones that are yours.</details>
     <div class="actions" style="margin-bottom:8px">
       <button onclick="searchGadgets()">Search for my gadgets</button>
     </div>
@@ -283,8 +333,8 @@
     <details class="fold" id="fold-log"><summary>Recent entries <span class="sub" id="logCount"></span></summary>
       <div id="log" data-nolang></div></details>
     <div id="diaryFiles" hidden>
-      <p class="sub" style="margin:10px 0 6px">Every diary entry is also saved on the Pi as a spreadsheet file (CSV), one
-        per day, with the time, the meters and where it happened. Older days are deleted automatically.</p>
+      <details class="how" style="margin-top:10px"><summary>How this works</summary>Every diary entry is also saved on the Pi as a spreadsheet file (CSV), one
+        per day, with the time, the meters and where it happened. Older days are deleted automatically.</details>
       <div class="actions"><a id="dToday" href="#"><button>Download today's diary</button></a></div>
       <details style="margin-top:8px"><summary>Earlier days (<span id="dCount">0</span>)</summary><div id="dList" data-nolang></div></details>
     </div>
@@ -297,8 +347,8 @@
     <div class="actions" style="margin-top:8px">
       <button onclick="reconnect()">Disconnect and find the best network</button>
     </div>
-    <p class="sub" style="margin:8px 0 0"><span class="pname" data-nolang>Harald</span> joins the highest one on this list that's in range. On a backup, your dragon moves
-      back up automatically when a better one appears. To change the list, edit [home_wifi] and [[backup_wifi]] in the settings file.</p>
+    <details class="how" style="margin-top:8px"><summary>How this works</summary><span class="pname" data-nolang>Harald</span> joins the highest one on this list that's in range. On a backup, your dragon moves
+      back up automatically when a better one appears. To change the list, edit [home_wifi] and [[backup_wifi]] in the settings file.</details>
   </section>
 
   <section data-arrange="care">
@@ -311,8 +361,8 @@
       <button onclick="if(confirm('Restart ' + PET + '?')) cmd('REBOOT', true)">Restart</button>
     </div>
     <div class="row" style="margin-top:10px; border:0"><div class="grow">Sleep screen
-      <div class="sub">Like an e-reader's: during a nap or sleep, <span class="pname" data-nolang>Harald</span>'s screen shows this instead of whatever it showed
-        last (e-ink keeps its picture even with the power off). Use your own pictures under Artwork.</div></div></div>
+      <details class="how"><summary>How this works</summary>Like an e-reader's: during a nap or sleep, <span class="pname" data-nolang>Harald</span>'s screen shows this instead of whatever it showed
+        last (e-ink keeps its picture even with the power off). Use your own pictures under Artwork.</details></div></div>
     <div class="row" style="border:0; justify-content:flex-start; gap:18px">
       <label class="sub"><input type="checkbox" id="ssNap" onchange="sleepScreenSet('nap', this.checked)"> Nap</label>
       <label class="sub"><input type="checkbox" id="ssSleep" onchange="sleepScreenSet('sleep', this.checked)"> Sleep</label></div>
@@ -325,9 +375,9 @@
         <option value="deuteranopia">Deuteranopia</option>
         <option value="tritanopia">Tritanopia</option></select></div>
     <div class="row" style="margin-top:10px"><div class="grow">Den password <span class="devnote">(In Development, Untested)</span>
-      <div class="sub">Asks for a password before the Den opens, for when the Den can be reached from outside your own
+      <details class="how"><summary>How this works</summary>Asks for a password before the Den opens, for when the Den can be reached from outside your own
         network (see Tailscale in the README). Each phone or computer logs in once and stays logged in for 30 days.
-        The phone voice has its own ticket: download its script again after setting or changing the password.</div></div></div>
+        The phone voice has its own ticket: download its script again after setting or changing the password.</details></div></div>
     <div class="row" style="border:0; flex-wrap:wrap; gap:8px">
       <input id="denPw1" type="password" autocomplete="new-password" placeholder="New password (8 or more characters)" style="flex:1 1 200px">
       <input id="denPw2" type="password" autocomplete="new-password" placeholder="The same again" style="flex:1 1 200px">
@@ -342,16 +392,17 @@
 
   <section data-arrange="backup">
     <h2>Backup</h2>
-    <p class="sub" style="margin:0 0 10px">A small file with everything that's yours: <span class="pname" data-nolang>Harald</span>, the diary,
+    <p class="sub" style="margin:0 0 6px">Everything that's yours, in one small file. Keep it somewhere private.</p>
+    <details class="how"><summary>How this works</summary>A small file with everything that's yours: <span class="pname" data-nolang>Harald</span>, the diary,
       lands, the shopping list, calendar, voice profiles, your artwork, your settings and Developer Tools knobs. It includes your
-      hotspot passwords and WiGLE token, so keep it somewhere private.</p>
+      hotspot passwords and WiGLE token, so keep it somewhere private.</details>
     <div class="actions">
       <button type="button" onclick="location.href = '/api/backup'">Download backup</button>
       <button type="button" onclick="$('restoreFile').click()">Restore from a backup…</button>
       <input type="file" id="restoreFile" accept=".gz,.tgz,application/gzip" style="display:none" onchange="restoreBackup(this)">
     </div>
-    <p class="sub" id="restoreNote" style="margin:10px 0 0">Without the den: copy a backup onto the card's boot
-      partition (the one Windows can open), named <b>bt-dragon-restore.tar.gz</b> (the older name, <b>harald-restore.tar.gz</b>, works too), and <span class="pname" data-nolang>Harald</span> restores it on the next start.</p>
+    <details class="how" id="restoreNote" style="margin-top:10px"><summary>Restoring without the Den</summary>Without the den: copy a backup onto the card's boot
+      partition (the one Windows can open), named <b>bt-dragon-restore.tar.gz</b> (the older name, <b>harald-restore.tar.gz</b>, works too), and <span class="pname" data-nolang>Harald</span> restores it on the next start.</details>
   </section>
 
   <section data-arrange="devtools" class="tools">
@@ -421,22 +472,22 @@
         <div class="sub" id="moonNext" style="margin-top:6px"></div>
       </div>
     </div>
-    <p class="sub" style="margin:8px 0 0">On the day of each new moon, first quarter, full moon and last quarter,
+    <details class="how" style="margin-top:8px"><summary>How this works</summary>On the day of each new moon, first quarter, full moon and last quarter,
       <span class="pname" data-nolang>Harald</span> gets a burst of joy (the full moon is the biggest) and announces it: on the screen,
-      and out loud if your dragon has a voice. No internet needed: the phases are worked out on the Pi.</p>
+      and out loud if your dragon has a voice. No internet needed: the phases are worked out on the Pi.</details>
   </section>
 
   <section data-arrange="garden" class="dotctl">
     <details class="fold" id="fold-garden" open><summary class="foldhead"><h2>Butterfly Garden</h2>
       <span class="sub" id="gdSummary">Insects raised on spare food</span></summary>
-    <p class="sub" style="margin:0 0 6px">Raise insects from <span class="pname" data-nolang>Harald</span>'s spare food: snacks and feasts
+    <details class="how"><summary>How this works</summary><p>Raise insects from <span class="pname" data-nolang>Harald</span>'s spare food: snacks and feasts
       that don't fit in the BELLY, and treats and berries that fit in neither the BELLY nor the PACK, go to the larvae
       here, shared evenly between them. Once a larva pupates it eats nothing more: the adult emerges by itself
       24 hours later. Data imported from another
       of the project author's repos, Bookworm, using its data of species, field notes, and pupation timings. Manual
       fact-checking of Bookworm's data is ongoing.</p>
-    <p class="sub" style="margin:0 0 6px">Spiders aren't included at the moment. If they're ever added, there will be an
-      "arachnophobia" tick box here to keep them from hatching.</p>
+    <p>Spiders aren't included at the moment. If they're ever added, there will be an
+      "arachnophobia" tick box here to keep them from hatching.</p></details>
     <p class="sub" id="gdLocked" style="margin:0 0 6px">Opens when <span class="pname" data-nolang>Harald</span> reaches level 5.</p>
     <div class="row" id="gdTestRow" style="border:0"><div class="grow sub">Unlock now (prototype testing)</div>
       <label class="sub"><input type="checkbox" id="gdTest" onchange="gardenUnlock(this.checked)"> On</label></div>
@@ -468,9 +519,9 @@
 
   <section data-arrange="library">
     <h2><span class="pname" data-nolang>Harald</span>'s Hoard: Literary Treasures</h2>
-    <p class="sub" id="libNote" style="margin:0 0 8px; border-left:3px solid var(--rune); padding-left:10px">Knowledge feeds your
+    <details class="how"><summary>How this works</summary><p id="libNote" style="margin:0">Knowledge feeds your
       brain and can also help you feed your dragon! Recording reading progress earns Joy and finishing books earns packs
-      of rations. Short books = 10, Medium = 20, Long = 30. Visiting a library earns a scroll.</p>
+      of rations. Short books = 10, Medium = 20, Long = 30. Visiting a library or museum earns a scroll.</p></details>
     <p style="margin:0 0 6px"><b id="libScore">0</b> library points · <b id="libTitle"></b> <span class="sub" id="libNext"></span></p>
     <div id="libBooks"></div>
     <p class="sub" id="libMore" style="margin:6px 0 0"></p>
@@ -487,13 +538,14 @@
 
   <section data-arrange="ask">
     <h2>Ask <span class="pname" data-nolang>Harald</span></h2>
-    <p class="sub" style="margin:0 0 6px">Type a question and the answer appears below (and is said out loud, if your dragon has a voice).
+    <p class="sub" style="margin:0 0 6px">Ask the time anywhere, the weather at home, a timer, the shopping list or the calendar.</p>
+    <details class="how"><summary>How this works</summary><p>Type a question and the answer appears below (and is said out loud, if your dragon has a voice).
       Try: the time in Tokyo, the date, "set a pasta timer for twelve minutes", what's on the shopping list or the calendar,
       the weather, or at home: "what's the temperature at home?", the humidity, air pressure, pollen count, UV index,
       air quality, sunrise or sunset.</p>
-    <p class="sub" style="margin:0 0 6px"><b><span class="pname" data-nolang>Harald</span> only knows a set range of questions</b> (the full list is in the README), and
+    <p><b><span class="pname" data-nolang>Harald</span> only knows a set range of questions</b> (the full list is in the README), and
       the answers don't come from a search engine. For anything else, use a real search engine (DuckDuckGo, for example)
-      or an assistant that uses one (Hey Google, Siri, Alexa and so on).</p>
+      or an assistant that uses one (Hey Google, Siri, Alexa and so on).</p></details>
       <div class="row"><input type="text" id="askText" maxlength="200" placeholder="Ask: what time is it in Tokyo?"
         onkeydown="if(event.key==='Enter') askTyped()"><button onclick="askTyped()">Ask</button></div>
       <div class="row" style="border:0"><div class="grow sub" id="askLast"></div></div>
@@ -515,9 +567,9 @@
 
   <section data-arrange="lair">
     <h2><span class="pname" data-nolang>Harald</span>'s Lair</h2>
-    <p class="sub" style="margin:0 0 6px">Home, as far as the weather is concerned: what "at home" means when you ask <span class="pname" data-nolang>Harald</span>,
+    <details class="how"><summary>How this works</summary>Home, as far as the weather is concerned: what "at home" means when you ask <span class="pname" data-nolang>Harald</span>,
       and where the weather comes from when your dragon's own location isn't known. It's only kept to within about 10 km, and a full
-      postcode is cut to its area before it's looked up.</p>
+      postcode is cut to its area before it's looked up.</details>
     <!-- one field per line, then Save: side by side, some phones' browsers push the country list's
          arrow and the button past the edge -->
     <div class="row lairfield" style="border:0">
@@ -529,11 +581,11 @@
     <div class="actions"><button class="primary" id="lairSaveBtn" onclick="lairSave()">Save</button></div>
     <datalist id="countryList"><option value="Afghanistan"><option value="Albania"><option value="Algeria"><option value="American Samoa"><option value="Andorra"><option value="Angola"><option value="Anguilla"><option value="Antarctica"><option value="Antigua and Barbuda"><option value="Argentina"><option value="Armenia"><option value="Aruba"><option value="Australia"><option value="Austria"><option value="Azerbaijan"><option value="Bahamas"><option value="Bahrain"><option value="Bangladesh"><option value="Barbados"><option value="Belarus"><option value="Belgium"><option value="Belize"><option value="Benin"><option value="Bermuda"><option value="Bhutan"><option value="Bolivia"><option value="Bosnia and Herzegovina"><option value="Botswana"><option value="Brazil"><option value="British Virgin Islands"><option value="Brunei"><option value="Bulgaria"><option value="Burkina Faso"><option value="Burundi"><option value="Cambodia"><option value="Cameroon"><option value="Canada"><option value="Cape Verde"><option value="Caribbean Netherlands"><option value="Cayman Islands"><option value="Central African Republic"><option value="Chad"><option value="Chile"><option value="China"><option value="Christmas Island"><option value="Cocos (Keeling) Islands"><option value="Colombia"><option value="Comoros"><option value="Cook Islands"><option value="Costa Rica"><option value="Croatia"><option value="Cuba"><option value="Curaçao"><option value="Cyprus"><option value="Czechia"><option value="Democratic Republic of the Congo"><option value="Denmark"><option value="Djibouti"><option value="Dominica"><option value="Dominican Republic"><option value="Ecuador"><option value="Egypt"><option value="El Salvador"><option value="Equatorial Guinea"><option value="Eritrea"><option value="Estonia"><option value="Eswatini"><option value="Ethiopia"><option value="Falkland Islands"><option value="Faroe Islands"><option value="Fiji"><option value="Finland"><option value="France"><option value="French Guiana"><option value="French Polynesia"><option value="Gabon"><option value="Gambia"><option value="Georgia"><option value="Germany"><option value="Ghana"><option value="Gibraltar"><option value="Greece"><option value="Greenland"><option value="Grenada"><option value="Guadeloupe"><option value="Guam"><option value="Guatemala"><option value="Guernsey"><option value="Guinea"><option value="Guinea-Bissau"><option value="Guyana"><option value="Haiti"><option value="Honduras"><option value="Hong Kong"><option value="Hungary"><option value="Iceland"><option value="India"><option value="Indonesia"><option value="Iran"><option value="Iraq"><option value="Ireland"><option value="Isle of Man"><option value="Israel"><option value="Italy"><option value="Ivory Coast"><option value="Jamaica"><option value="Japan"><option value="Jersey"><option value="Jordan"><option value="Kazakhstan"><option value="Kenya"><option value="Kiribati"><option value="Kuwait"><option value="Kyrgyzstan"><option value="Laos"><option value="Latvia"><option value="Lebanon"><option value="Lesotho"><option value="Liberia"><option value="Libya"><option value="Liechtenstein"><option value="Lithuania"><option value="Luxembourg"><option value="Macao"><option value="Madagascar"><option value="Malawi"><option value="Malaysia"><option value="Maldives"><option value="Mali"><option value="Malta"><option value="Marshall Islands"><option value="Martinique"><option value="Mauritania"><option value="Mauritius"><option value="Mayotte"><option value="Mexico"><option value="Micronesia"><option value="Moldova"><option value="Monaco"><option value="Mongolia"><option value="Montenegro"><option value="Montserrat"><option value="Morocco"><option value="Mozambique"><option value="Myanmar"><option value="Namibia"><option value="Nauru"><option value="Nepal"><option value="Netherlands"><option value="New Caledonia"><option value="New Zealand"><option value="Nicaragua"><option value="Niger"><option value="Nigeria"><option value="Niue"><option value="Norfolk Island"><option value="North Korea"><option value="North Macedonia"><option value="Northern Mariana Islands"><option value="Norway"><option value="Oman"><option value="Pakistan"><option value="Palau"><option value="Palestine"><option value="Panama"><option value="Papua New Guinea"><option value="Paraguay"><option value="Peru"><option value="Philippines"><option value="Pitcairn Islands"><option value="Poland"><option value="Portugal"><option value="Puerto Rico"><option value="Qatar"><option value="Republic of the Congo"><option value="Romania"><option value="Russia"><option value="Rwanda"><option value="Réunion"><option value="Saint Barthélemy"><option value="Saint Helena"><option value="Saint Kitts and Nevis"><option value="Saint Lucia"><option value="Saint Martin"><option value="Saint Pierre and Miquelon"><option value="Saint Vincent and the Grenadines"><option value="Samoa"><option value="San Marino"><option value="Saudi Arabia"><option value="Senegal"><option value="Serbia"><option value="Seychelles"><option value="Sierra Leone"><option value="Singapore"><option value="Sint Maarten"><option value="Slovakia"><option value="Slovenia"><option value="Solomon Islands"><option value="Somalia"><option value="South Africa"><option value="South Korea"><option value="South Sudan"><option value="Spain"><option value="Sri Lanka"><option value="Sudan"><option value="Suriname"><option value="Svalbard and Jan Mayen"><option value="Sweden"><option value="Switzerland"><option value="Syria"><option value="São Tomé and Príncipe"><option value="Taiwan"><option value="Tajikistan"><option value="Tanzania"><option value="Thailand"><option value="Timor-Leste"><option value="Togo"><option value="Tokelau"><option value="Tonga"><option value="Trinidad and Tobago"><option value="Tunisia"><option value="Turkey"><option value="Turkmenistan"><option value="Turks and Caicos Islands"><option value="Tuvalu"><option value="US Virgin Islands"><option value="Uganda"><option value="Ukraine"><option value="United Arab Emirates"><option value="United Kingdom"><option value="United States"><option value="Uruguay"><option value="Uzbekistan"><option value="Vanuatu"><option value="Vatican City"><option value="Venezuela"><option value="Vietnam"><option value="Wallis and Futuna"><option value="Western Sahara"><option value="Yemen"><option value="Zambia"><option value="Zimbabwe"><option value="Åland Islands"></datalist>
     <div class="row"><div class="grow sub" id="lairFound" data-nolang>Not set yet.</div></div>
-    <div class="row"><div class="grow">Local announcements<div class="sub">News from home while <span class="pname" data-nolang>Harald</span> is online, each at its own time:
+    <div class="row"><div class="grow">Local announcements<details class="how"><summary>How this works</summary>News from home while <span class="pname" data-nolang>Harald</span> is online, each at its own time:
       how warm it is on the hour ("It's 14°C (57°F) outside at the Lair."), a storm or change in the weather at a quarter past,
       high pollen at half past (a sneeze; Europe only), high UV at a quarter to (sunglasses on), sunrise and sunset as
       they happen, and on dark evenings at ten to, whether the northern lights might be seen (from NOAA's space weather
-      forecast). Storms, sunrises and the lights bring joy, just like seeing them in person.</div>
+      forecast). Storms, sunrises and the lights bring joy, just like seeing them in person.</details>
       <div class="sub" id="lairNow"></div><div class="sub" id="lairAurora"></div></div>
       <label class="sub"><input type="checkbox" id="lairAnnounce" onchange="lairAnnounceSet(this.checked)"> On</label></div>
     <div class="row" id="warnRow"><div class="grow">Official weather warnings<div class="sub" id="warnNote"></div>
@@ -716,6 +768,10 @@
       <p class="sub">Libraries from OpenStreetMap, looked up for each new realm. Pass close by one to find it ("NEW TROVE!"),
         and again on another day for "TREASURE TROVE!". Ones you haven't found yet are listed too, and shown on the map.</p>
       <div id="tvList" data-nolang></div></details>
+    <details style="margin-top:8px"><summary>Museums: <span id="cMu">0</span> halls of wonder found</summary>
+      <p class="sub">Museums from OpenStreetMap, looked up for each new realm. Pass close by one to find it ("NEW MUSEUM!"),
+        and again on another day for "HALL OF WONDER!". Ones you haven't found yet are listed too, and shown on the map.</p>
+      <div id="muList" data-nolang></div></details>
     <details style="margin-top:8px" id="wpBox"><summary>Find your dragon by Wi-Fi <span class="sub">(no GPS)</span>: <span id="wpOn">off</span></summary>
       <p class="sub">For a dragon with no GPS. <span class="pname" data-nolang>Harald</span> sends the list of Wi-Fi networks in range to
         <a href="https://beacondb.net" target="_blank" rel="noopener" style="color: var(--ink)">beaconDB</a>,
@@ -770,20 +826,22 @@
 
   <section data-arrange="radio">
     <h2>Radio stick <b class="devnote">(In Development, Untested)</b></h2>
-    <p class="sub">With an RTL-SDR radio stick plugged into the Pi, <span class="pname" data-nolang>Harald</span> hears the planes
+    <details class="how"><summary>How this works</summary>With an RTL-SDR radio stick plugged into the Pi, <span class="pname" data-nolang>Harald</span> hears the planes
       overhead and the little radios around homes and streets: weather stations, tyre sensors, doorbells. It only ever
-      listens. See <i>Features In Development</i> in the README to set it up.</p>
+      listens. See <i>Features In Development</i> in the README to set it up.</details>
     <div class="row"><div class="grow">Listen for<div class="sub" id="rdStatus">Not started yet.</div></div></div>
     <div class="row" style="border:0">
       <select id="rdMode" aria-label="What the radio stick listens for" onchange="radioSet(this.value)">
         <option value="both">Planes and little radios, taking turns</option><option value="planes">Planes only</option>
         <option value="sensors">Little radios only</option><option value="off">Off</option></select></div>
+    <div id="rdMore" hidden>
     <p style="margin:12px 0 4px"><b>Sky Dragons</b> <b class="devnote">(In Development, Untested)</b>: <span id="skyLine"></span></p>
     <div class="sub" id="skyNow" data-nolang></div>
     <div class="actions" style="margin-top:8px"><a href="/sky" target="_blank"><button class="primary">Open Sky Dragons</button></a></div>
     <p style="margin:14px 0 4px"><b>Radio Whispers</b> <b class="devnote">(In Development, Untested)</b>: <span id="whLine"></span></p>
     <div class="sub" id="whRecent" data-nolang></div>
     <div class="actions" style="margin-top:8px"><a href="/whispers" target="_blank"><button class="primary">Open Radio Whispers</button></a></div>
+    </div>
   </section>
 
   <section data-arrange="wigle">
@@ -795,11 +853,11 @@
       <a href="/api/export.csv"><button>Download CSV</button></a>
     </div>
     <div class="row" style="margin-top:10px"><div class="grow">Exclude home zone (extra privacy)
-      <div class="sub">A circle around home where wardriving sightings (each network with where you heard it) are never
+      <details class="how"><summary>How this works</summary>A circle around home where wardriving sightings (each network with where you heard it) are never
         recorded, so they're never uploaded to WiGLE. Without it, your sightings start and end at your door. The circle's
         middle is moved a random distance from home, so nobody can find home by finding the middle of the empty patch.
         Your home's own position is never stored. Networks inside still count as treats.
-        Switch it on <b>at home</b>, with the GPS working: the first time, the circle goes around wherever <span class="pname" data-nolang>Harald</span> is.</div>
+        Switch it on <b>at home</b>, with the GPS working: the first time, the circle goes around wherever <span class="pname" data-nolang>Harald</span> is.</details>
       <div class="sub" id="hzStatus"></div></div>
       <label class="sub"><input type="checkbox" id="hzOn" onchange="homeZoneSet(this.checked)"> On</label></div>
     <div id="hzSizeRow" hidden style="margin-top:6px">
@@ -832,6 +890,45 @@ document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('d
   try { const v = localStorage.getItem(d.id); if (v) d.open = v === 'open'; } catch (e) {}   // else as the page has it
   d.addEventListener('toggle', () => { try { localStorage.setItem(d.id, d.open ? 'open' : 'shut'); } catch (e) {} });
 }));
+// ---- tabs: one part of the Den at a time (the one you were on is remembered on this phone or computer)
+const TAB_KEY = 'den-tab';
+const TAB_OF = {meters: 'harald', pals: 'harald', friends: 'harald', nearby: 'harald', treats: 'harald', diary: 'harald',
+  adventures: 'out', conquests: 'out', moon: 'out', lair: 'out',
+  collections: 'collections', garden: 'collections', library: 'collections', stars: 'collections', achievements: 'collections',
+  ask: 'helpers', lists: 'helpers', voice: 'helpers',
+  network: 'settings', care: 'settings', backup: 'settings', devtools: 'settings', radio: 'settings', wigle: 'settings'};
+function setTab(t) {
+  if (!document.querySelector(`#tabs [data-tab="${t}"]`)) t = 'harald';
+  document.querySelectorAll('#tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  [$('meters'), ...arrangeables()].forEach(sec => {
+    const key = sec.id === 'meters' ? 'meters' : sec.dataset.arrange;
+    sec.classList.toggle('offtab', (TAB_OF[key] || 'harald') !== t);     // (a section added later: Harald's tab)
+  });
+  try { localStorage.setItem(TAB_KEY, t); } catch (e) {}
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('#tabs [data-tab]').forEach(b => b.onclick = () => { setTab(b.dataset.tab); window.scrollTo(0, 0); });
+  let t = 'harald';
+  try { t = localStorage.getItem(TAB_KEY) || 'harald'; } catch (e) {}
+  setTab(t);
+});
+// the Collections tiles: a line each, from what the rest of the Den shows
+function updateTiles() {
+  const txt = id => ($(id) ? $(id).textContent.trim() : '');
+  const b1 = id => { const el = $(id) && $(id).querySelector('b'); return el ? el.textContent.trim() : ''; };
+  const set = (id, t) => { if ($(id) && $(id).textContent !== t) $(id).textContent = t; };
+  set('tl-journal', b1('jnLine') ? b1('jnLine') + ' points' : '');
+  set('tl-garden', $('gdOpen') && $('gdOpen').hidden ? 'Opens at level 5' : txt('gdScore'));
+  set('tl-pond', $('pdOpen') && $('pdOpen').hidden ? 'Opens at level 8' : txt('pdScore').split(' · ')[0]);
+  set('tl-library', txt('libScore') ? txt('libScore') + ' points' : '');
+  set('tl-map', `${txt('cLands') || 0} lands · ${txt('cqScore') || 0} points`);
+  set('tl-stars', `${txt('cStars') || 0} satellites`);
+  set('tl-ach', txt('achCount'));
+  if ($('gdCollLink')) $('tl-garden-a').href = $('gdCollLink').href;
+}
+setInterval(updateTiles, 2000);
+document.addEventListener('DOMContentLoaded', () => setTimeout(updateTiles, 1500));
+
 // ---- arranging the den: the order is remembered on this phone or computer
 const ARRANGE_KEY = 'den-order';
 const arrangeables = () => [...document.querySelectorAll('#arrange > section[data-arrange]')];
@@ -1060,7 +1157,7 @@ async function refresh() {
     if ('scrolls' in v) {
       $('scrolls').textContent = v.scrolls; $('nowScrolls').textContent = v.scrolls;
       const sb = $('scrollBtn'); sb.disabled = v.scrolls < 1 || v.scroll_room < 0.05 || !!v.napping;
-      sb.title = v.scrolls < 1 ? 'No scrolls yet: visiting libraries earns them' : v.scroll_room < 0.05 ? 'The joy bar is already full'
+      sb.title = v.scrolls < 1 ? 'No scrolls yet: visiting libraries and museums earns them' : v.scroll_room < 0.05 ? 'The joy bar is already full'
         : v.napping ? PET + ' is napping' : `Studying it: +${v.scroll_room} joy`;
     }
     $('nowXp').textContent = `${v.xp.toLocaleString()} XP, level ${v.level} (next at ${v.next_xp.toLocaleString()})`;
@@ -1193,6 +1290,13 @@ async function refresh() {
   const tvs = (await cmd('TROVES')).map(l => split(l)).filter(x => x.length >= 4);
   $('cTv').textContent = tvs.filter(x => +x[2] > 0).length;
   $('tvList').innerHTML = tvs.length ? tvs.map(([id, name, first, visits]) =>
+    `<div class="row"><div class="grow">${+first ? '<b>' + esc(name) + '</b>' : esc(name)}
+      <div class="sub">${+first ? 'Found ' + new Date(first * 1000).toLocaleDateString() + (visits > 1 ? ` · ${visits} visits` : '')
+                                : 'Not found yet'}</div></div></div>`).join('')
+    : '<p class="empty">None nearby yet. New realms are looked up while the dragon is on your hotspot.</p>';
+  const mus = (await cmd('MUSEUMS')).map(l => split(l)).filter(x => x.length >= 4);
+  $('cMu').textContent = mus.filter(x => +x[2] > 0).length;
+  $('muList').innerHTML = mus.length ? mus.map(([id, name, first, visits]) =>
     `<div class="row"><div class="grow">${+first ? '<b>' + esc(name) + '</b>' : esc(name)}
       <div class="sub">${+first ? 'Found ' + new Date(first * 1000).toLocaleDateString() + (visits > 1 ? ` · ${visits} visits` : '')
                                 : 'Not found yet'}</div></div></div>`).join('')
@@ -1594,6 +1698,10 @@ async function loadRadio() {
   let sky = {}, wh = {}, now = [], recent = [];
   try { sky = JSON.parse(d.sky); wh = JSON.parse(d.whispers); now = JSON.parse(d.planes_now); recent = JSON.parse(d.whispers_recent); } catch (e) {}
   if ('points' in sky) $('skyLine').innerHTML = scoreLine(sky, 'points');
+  const hasRadio = d.found === '1' || sky.points > 0 || wh.points > 0;
+  $('rdMore').hidden = $('tl-sky-a').hidden = $('tl-wh-a').hidden = !hasRadio;
+  $('tl-sky').textContent = 'points' in sky ? sky.points.toLocaleString() + ' points' : '';
+  $('tl-wh').textContent = 'points' in wh ? wh.points.toLocaleString() + ' points' : '';
   if ('points' in wh) $('whLine').innerHTML = scoreLine(wh, 'points');
   const alt = ft => ft == null ? '' : `${Math.round(ft * 0.3048).toLocaleString()} m (${ft.toLocaleString()} ft)`;
   $('skyNow').innerHTML = now.length ? 'Overhead now:<br>' + now.map(p => [p.callsign || 'a plane', p.kind, alt(p.alt_ft),
@@ -1741,7 +1849,7 @@ async function loadGarden() {
     (now ${Math.round(g.belly)}%${bellyFull ? ' ✓' : ''}); treats and berries once the PACK is full too (${g.pack} of ${g.pack_cap}${packFull ? ' ✓' : ''}).`;
   $('gdSpots').textContent = (g.slots < g.max ? `${g.slots} of ${g.max} spots: one more opens with each level gained (next at level ${g.level + 1}).`
     : `All ${g.max} spots open. Food is shared between the ones with an egg or a larva in them.`)
-    + ` Eggs come from walks, runs and rides in parks and woods. A larva grows at most ${g.daily_pct}% of the way to pupating each day.`;
+    + ` A larva grows at most ${g.daily_pct}% of the way to pupating each day.`;
   gardenArtFrame(g.art);
   const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
   // a pupa eats nothing: it just takes its time (Developer Tools: hours as a pupa)
@@ -1749,12 +1857,13 @@ async function loadGarden() {
     if (s <= 60) return 'any moment now';
     const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
     return 'in ' + (h ? `${h} h ${m} min` : `${m} min`); };
-  const html = g.larvae.map(b => {
-    if (b.empty) return `<div class="larva egg"><b>${b.on ? 'An empty spot' : 'A spot switched off'}</b><div class="sub">${b.on
-      ? `Waiting for an egg: take ${PET} for a walk, run or ride in a park or a wood (one egg per place each day).`
-      : 'No eggs come here, so you can raise fewer at a time and the spare food goes further for the others.'}</div>
-      ${b.slot > 0 ? `<label class="row" style="border-top:0; margin-top:6px"><input type="checkbox" ${b.on ? 'checked' : ''}
-        onchange="gardenOn(${b.slot}, this.checked)"> <span class="grow">Spot ${b.slot + 1} gets eggs</span></label>` : ''}</div>`;
+  // the empty spots, together: one line, and a switch for each of the second and third
+  const empties = g.larvae.filter(b => b.empty), waiting = empties.filter(b => b.on).length;
+  const emptyBox = !empties.length ? '' : `<div class="larva egg"><b>${waiting ? `${waiting === 1 ? 'A spot' : waiting + ' spots'} waiting for ${waiting === 1 ? 'an egg' : 'eggs'}` : 'No spots waiting for eggs'}</b>
+      <div class="sub">Eggs come from walks, runs and rides in parks and woods: one per place each day.</div>
+      ${empties.filter(b => b.slot > 0).map(b => `<label class="row" style="border-top:0; margin-top:6px"><input type="checkbox" ${b.on ? 'checked' : ''}
+        onchange="gardenOn(${b.slot}, this.checked)"> <span class="grow">Spot ${b.slot + 1} gets eggs</span></label>`).join('')}</div>`;
+  const html = g.larvae.filter(b => !b.empty).map(b => {
     if (b.egg) return `<div class="larva egg"><div class="lv-row"><div class="lv-text"><b>An egg</b>
       <div class="sub">Hatches with the next spare food, and only then do we find out what it is.</div></div>
       <div class="gd-art lv-art">${EGG_SVG}</div></div></div>`;
@@ -1788,7 +1897,7 @@ async function loadGarden() {
       <div class="stem"><span class="track"></span><span class="fill" style="width:${b.pct}%"></span>${nodes.join('')}</div>`}
       <div class="sub">${esc(moodWord)}${b.adult ? '' : b.stage >= 9 ? ` · Emerges ${emergesIn(b.emerges_at)}`
         : ` · Last fed ${lastFed(b.last_fed)}`} · <b>${b.adult ? 'tap to add to Collection' : 'tap for field notes'}</b></div></button>`;
-  }).join('');
+  }).join('') + emptyBox;
   if (html !== gdLast) { gdLast = html; $('gdLarvae').innerHTML = html; }   // redrawn only on a change, so they keep crawling
   $('gdCountryNote').textContent = "Which country's insects:";
   if (!keep($('gdCountry'))) $('gdCountry').value = g.country;

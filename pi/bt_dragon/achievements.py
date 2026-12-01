@@ -41,6 +41,7 @@ SECTIONS = [
     ("places", "Famous Places", "ᚠ", "F (the Fehu rune) for Famous", "Famous places (landmarks) seen."),
     ("nature", "Green Spaces", "ᚾ", "N (the Naudiz rune) for Nature", "Parks, woods, commons and nature reserves found."),
     ("troves", "Treasure Troves", "ᛏ", "T (the Tiwaz rune) for Troves", "Libraries found out in the world."),
+    ("museums", "Halls of Wonder", "ᛗ", "M (the Mannaz rune) for Museums", "Museums found out in the world."),
     ("stars", "Stars", "ᛊ", "S (the Sowilo rune) for Stars", "Navigation satellites heard: the Star Chart."),
     ("friends", "Dragon Friends", "ᛟ", "O (the Othala rune) for Other Dragons", "Other dragons met."),
     ("library", "The Library", "ᚲ", "K (the Kaunan rune) for Knowledge", "Books finished: the hoard of literary treasures."),
@@ -57,6 +58,7 @@ RUNE_MEANINGS = [("ᚷ", "Gebo", "gift"), ("ᚹ", "Wunjo", "joy"), ("ᛚ", "Lagu
                  ("ᚨ", "Ansuz", "a god"), ("ᚱ", "Raido", "a ride, or a journey"),
                  ("ᚲ", "Kaunan", "perhaps an ulcer; the Old English rune poem calls it cēn, a torch"),
                  ("ᛏ", "Tiwaz", "the god Tiwaz (Týr in the Norse sagas)"),
+                 ("ᛗ", "Mannaz", "a person, or humankind"),
                  ("ᛟ", "Othala", "an inherited estate, a homeland")]
 DEV = {"sky", "radio"}          # (the radio stick is still in development)
 
@@ -156,6 +158,8 @@ def gather(app):
     c["greens"] = len(greens)
     c["troves"] = cq.get("trove", 0)
     c["trove_visits"] = sum(max(0, (b.get("visits") or 0) - 1) for b in st.libraries_list())
+    c["museums"] = cq.get("museum", 0)
+    c["museum_visits"] = sum(max(0, (b.get("visits") or 0) - 1) for b in st.museums_list())
     c["green_kinds"] = {}
     for g in greens:
         c["green_kinds"][g.get("kind")] = c["green_kinds"].get(g.get("kind"), 0) + 1
@@ -256,6 +260,10 @@ def build(c):
     out.append(_a("troves", "t-all", "Treasure Hunter", "Find libraries: treasure troves", c["troves"], "libraries",
                   fixed=(1, 3, 10, 25, 50)))
     out.append(_a("troves", "t-again", "Regular Reader", "Visit libraries again on other days", c.get("trove_visits", 0),
+                  "visits", fixed=(1, 5, 15, 40, 100)))
+    out.append(_a("museums", "m-all", "Curator", "Find museums: halls of wonder", c["museums"], "museums",
+                  fixed=(1, 3, 10, 25, 50)))
+    out.append(_a("museums", "m-again", "Season Ticket", "Visit museums again on other days", c.get("museum_visits", 0),
                   "visits", fixed=(1, 5, 15, 40, 100)))
     gk = c["green_kinds"]
     out += [
