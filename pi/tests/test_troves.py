@@ -41,6 +41,7 @@ for realm in ("r",):
     pass
 # every realm already asked (no internet here)
 app.libraries.wanted = lambda fix: None
+app.museums.wanted = lambda fix: None
 app.landmarks.wanted = lambda fix: None
 # a famous place that is "The Great Library" (same Wikidata ID), and one that isn't a library
 app.store.save_landmarks("r", [{"qid": "Q23308", "title": "Great Library of the City", "lat": LAT + 0.01, "lon": LON,

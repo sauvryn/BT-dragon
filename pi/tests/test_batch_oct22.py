@@ -98,6 +98,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2500)
     # the Life list is part of Gadgets nearby now
     assert pg.evaluate("!!document.querySelector('[data-arrange=nearby] #species') && !document.querySelector('[data-arrange=life]')")
+    pg.click('#tabs [data-tab="helpers"]')                                        # (voice: the Helpers tab)
     pg.evaluate("document.getElementById('fold-voice').open = true")
     before = app.dot.s["volume"]
     new = 35 if before != 35 else 40

@@ -47,7 +47,7 @@ assert "the first time, the circle goes around wherever" in den
 
 # ---- rations: the Den says what earns them (new lands and famous places), and scrolls (libraries)
 assert "Earned for every new land claimed, every famous place visited (once a day each), and every book finished" in den
-assert "new lands, famous places and finished books earn them" in den and "visiting libraries earns them" in den
+assert "new lands, famous places and finished books earn them" in den and "visiting libraries and museums earns them" in den
 
 # ---- ISBN search
 tmp = tempfile.mkdtemp()

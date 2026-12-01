@@ -146,6 +146,7 @@ if sync_playwright:
         assert page.text_content("#t1") == "Gray meters" and page.text_content("#t2") == "Grey House"
         assert page.get_attribute("#lairPlace", "placeholder") == "City/state or zip/postcode"
         # the Lair moving to Canada: asks about the language and the garden
+        page.click("#tabs [data-tab=out]")           # (the Lair is on the Outings tab)
         app.lair.get = geo("Toronto", "CA", 43.7, -79.4)
         page.fill("#lairPlace", "Toronto")
         page.fill("#lairCountry", "Canada")
